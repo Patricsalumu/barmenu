@@ -122,6 +122,8 @@ class MenuTest extends TestCase
             ->assertOk()
             ->assertSee('name="products['.$product->id.'][description]"', false)
             ->assertSee('name="products['.$secondProduct->id.'][description]"', false)
+            ->assertSee('id="product-search"', false)
+            ->assertSee('Rechercher par nom ou description')
             ->assertSee('form="update-products-form"', false)
             ->assertSee('Enregistrer les modifications');
 

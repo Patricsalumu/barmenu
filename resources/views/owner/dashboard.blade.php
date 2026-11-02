@@ -69,6 +69,9 @@
             <section class="panel panel-wide">
                 <h2>Votre carte</h2>
                 <p class="panel-intro"><span id="product-count">{{ $company->products->count() }} produit{{ $company->products->count() > 1 ? 's' : '' }}</span> au total. Modifiez les informations ou masquez un produit temporairement.</p>
+                <label class="sr-only" for="product-search">Rechercher un produit</label>
+                <input class="field product-search" id="product-search" type="search" placeholder="Rechercher par nom ou description…" autocomplete="off">
+                <p class="row-meta product-search-status" id="product-search-status" aria-live="polite"></p>
                 <div id="product-feedback" aria-live="polite"></div>
                 <form id="update-products-form" method="POST" action="{{ route('owner.products.update-all') }}">@csrf @method('PUT')</form>
                 <div class="admin-list" id="product-list">
@@ -78,6 +81,7 @@
                         <div class="row-meta" id="empty-products-message">Aucun produit pour le moment.</div>
                     @endforelse
                 </div>
+                <p class="row-meta product-search-empty" id="product-search-empty" hidden>Aucun produit ne correspond à cette recherche.</p>
                 <div class="form-actions product-actions">
                     <button class="button button-outline" id="open-product-modal" type="button">+ Ajouter un produit</button>
                     <button class="button" type="submit" form="update-products-form" id="save-products-button" @disabled($company->products->isEmpty())>Enregistrer les modifications</button>
@@ -114,8 +118,34 @@
             const count = document.getElementById('product-count');
             const saveButton = document.getElementById('save-products-button');
             const feedback = document.getElementById('product-feedback');
+            const searchInput = document.getElementById('product-search');
+            const searchStatus = document.getElementById('product-search-status');
+            const searchEmpty = document.getElementById('product-search-empty');
+
+            const filterProducts = () => {
+                const query = searchInput.value.trim().toLocaleLowerCase();
+                const rows = [...productList.querySelectorAll('.product-admin-row')];
+                let visibleCount = 0;
+
+                rows.forEach((row) => {
+                    const name = row.querySelector('[name$="[name]"]').value;
+                    const description = row.querySelector('[name$="[description]"]').value;
+                    const matches = `${name} ${description}`.toLocaleLowerCase().includes(query);
+                    row.classList.toggle('product-row-hidden', !matches);
+                    if (matches) visibleCount++;
+                });
+
+                searchEmpty.hidden = query.length === 0 || visibleCount > 0;
+                searchStatus.textContent = query
+                    ? `${visibleCount} produit${visibleCount > 1 ? 's' : ''} trouvé${visibleCount > 1 ? 's' : ''}`
+                    : '';
+            };
 
             openButton.addEventListener('click', () => modal.showModal());
+            searchInput.addEventListener('input', filterProducts);
+            productList.addEventListener('input', (event) => {
+                if (event.target.matches('[name$="[name]"], [name$="[description]"]')) filterProducts();
+            });
             modal.addEventListener('click', (event) => {
                 if (event.target === modal) modal.close();
             });
@@ -152,6 +182,7 @@
 
                     document.getElementById('empty-products-message')?.remove();
                     productList.append(newRow);
+                    filterProducts();
                     count.textContent = `${result.count} produit${result.count > 1 ? 's' : ''}`;
                     saveButton.disabled = false;
                     feedback.innerHTML = '<div class="flash" role="status"></div>';

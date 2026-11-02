@@ -31,6 +31,10 @@
         .product-modal-header p{margin:4px 0 0;color:var(--muted);font-size:12px}
         .product-modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}
         .product-modal button:disabled{opacity:.6;cursor:wait}
+        .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+        .product-search{max-width:480px;margin-bottom:4px}
+        .product-search-status{min-height:18px;margin:0 0 8px}
+        .product-row-hidden{display:none}
         @media(max-width:540px){.product-actions{align-items:stretch;flex-direction:column}.product-modal{padding:18px}.product-modal-actions{flex-direction:column-reverse}.product-modal-actions .button{width:100%}}
     </style>
     <style>

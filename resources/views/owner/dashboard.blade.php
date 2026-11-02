@@ -66,41 +66,106 @@
                 </div>
             </section>
 
-            <section class="panel">
-                <h2>Ajouter un produit</h2><p class="panel-intro">Le prix sera affiché en {{ $company->currency }} sur votre menu.</p>
-                <form method="POST" action="{{ route('owner.products.store') }}">
-                    @csrf
-                    <div class="form-grid">
-                        <div class="form-group full"><label for="product-name">Nom du produit</label><input class="field" id="product-name" name="name" placeholder="Ex. Mojito maison" required></div>
-                        <div class="form-group"><label for="product-category">Catégorie</label><select class="select" id="product-category" name="category_id" required><option value="">Choisir…</option>@foreach($categories as $category)<option value="{{ $category->id }}">{{ $category->parent?->name ? $category->parent->name.' · ' : '' }}{{ $category->name }}</option>@endforeach</select></div>
-                        <div class="form-group"><label for="product-price">Prix ({{ $company->currency }})</label><input class="field" id="product-price" name="price" type="number" min="0" step="0.01" placeholder="0" required></div>
-                        <div class="form-group full"><label for="product-description">Description</label><textarea class="textarea" id="product-description" name="description" placeholder="Quelques mots pour donner envie…"></textarea></div>
-                    </div>
-                    <div class="form-actions"><button class="button" type="submit">+ Ajouter à la carte</button></div>
-                </form>
-            </section>
-
             <section class="panel panel-wide">
-                <h2>Votre carte</h2><p class="panel-intro">{{ $company->products->count() }} produit{{ $company->products->count() > 1 ? 's' : '' }} au total. Modifiez les informations ou masquez un produit temporairement.</p>
-                <div class="admin-list">
+                <h2>Votre carte</h2>
+                <p class="panel-intro"><span id="product-count">{{ $company->products->count() }} produit{{ $company->products->count() > 1 ? 's' : '' }}</span> au total. Modifiez les informations ou masquez un produit temporairement.</p>
+                <div id="product-feedback" aria-live="polite"></div>
+                <form id="update-products-form" method="POST" action="{{ route('owner.products.update-all') }}">@csrf @method('PUT')</form>
+                <div class="admin-list" id="product-list">
                     @forelse($company->products->sortBy('name') as $product)
-                        <div class="list-row">
-                            <form class="inline-product" method="POST" action="{{ route('owner.products.update', $product) }}">
-                                @csrf @method('PUT')
-                                <input class="field" name="name" value="{{ $product->name }}" aria-label="Nom du produit" required>
-                                <select class="select" name="category_id" aria-label="Catégorie">@foreach($categories as $category)<option value="{{ $category->id }}" @selected($product->category_id === $category->id)>{{ $category->parent?->name ? $category->parent->name.' · ' : '' }}{{ $category->name }}</option>@endforeach</select>
-                                <input class="field" type="number" name="price" value="{{ $product->price }}" min="0" step="0.01" aria-label="Prix" required>
-                                <label class="row-meta"><input type="checkbox" name="is_available" value="1" @checked($product->is_available)> Visible</label>
-                                <button class="button button-outline button-small" type="submit">Enregistrer</button>
-                            </form>
-                            <div class="row-meta">{{ $product->description }}</div>
-                            <form method="POST" action="{{ route('owner.products.destroy', $product) }}" onsubmit="return confirm('Supprimer ce produit ?')">@csrf @method('DELETE')<button class="button button-small danger" type="submit">Supprimer</button></form>
-                        </div>
+                        @include('owner.partials.product-row', ['product' => $product, 'categories' => $categories])
                     @empty
-                        <div class="row-meta">Aucun produit. Ajoutez-en un à l’aide du formulaire ci-dessus.</div>
+                        <div class="row-meta" id="empty-products-message">Aucun produit pour le moment.</div>
                     @endforelse
                 </div>
+                <div class="form-actions product-actions">
+                    <button class="button button-outline" id="open-product-modal" type="button">+ Ajouter un produit</button>
+                    <button class="button" type="submit" form="update-products-form" id="save-products-button" @disabled($company->products->isEmpty())>Enregistrer les modifications</button>
+                </div>
+
+                <dialog class="product-modal" id="product-modal" aria-labelledby="product-modal-title">
+                    <div class="product-modal-header">
+                        <div><h2 id="product-modal-title">Ajouter un produit</h2><p>Le prix sera affiché en {{ $company->currency }} sur votre menu.</p></div>
+                        <button class="button button-outline button-small" type="button" data-close-product-modal aria-label="Fermer">✕</button>
+                    </div>
+                    <div id="product-modal-error" class="errors" role="alert" hidden></div>
+                    <form id="add-product-form" method="POST" action="{{ route('owner.products.store') }}">
+                        @csrf
+                        <div class="form-grid">
+                            <div class="form-group full"><label for="new-product-name">Nom du produit</label><input class="field" id="new-product-name" name="name" placeholder="Ex. Mojito maison" maxlength="120" required></div>
+                            <div class="form-group"><label for="new-product-category">Catégorie</label><select class="select" id="new-product-category" name="category_id" required><option value="">Choisir…</option>@foreach($categories as $category)<option value="{{ $category->id }}">{{ $category->parent?->name ? $category->parent->name.' · ' : '' }}{{ $category->name }}</option>@endforeach</select></div>
+                            <div class="form-group"><label for="new-product-price">Prix ({{ $company->currency }})</label><input class="field" id="new-product-price" name="price" type="number" min="0" step="0.01" placeholder="0" required></div>
+                            <div class="form-group full"><label for="new-product-description">Description</label><textarea class="textarea" id="new-product-description" name="description" maxlength="1000" placeholder="Quelques mots pour donner envie…"></textarea></div>
+                        </div>
+                        <div class="product-modal-actions"><button class="button button-outline" type="button" data-close-product-modal>Annuler</button><button class="button" id="add-product-submit" type="submit">Ajouter le produit</button></div>
+                    </form>
+                </dialog>
             </section>
         </div>
     </main>
+    <script>
+        (() => {
+            const modal = document.getElementById('product-modal');
+            const openButton = document.getElementById('open-product-modal');
+            const addForm = document.getElementById('add-product-form');
+            const submitButton = document.getElementById('add-product-submit');
+            const errorBox = document.getElementById('product-modal-error');
+            const productList = document.getElementById('product-list');
+            const count = document.getElementById('product-count');
+            const saveButton = document.getElementById('save-products-button');
+            const feedback = document.getElementById('product-feedback');
+
+            openButton.addEventListener('click', () => modal.showModal());
+            modal.addEventListener('click', (event) => {
+                if (event.target === modal) modal.close();
+            });
+            modal.querySelectorAll('[data-close-product-modal]').forEach((button) => {
+                button.addEventListener('click', () => modal.close());
+            });
+
+            addForm.addEventListener('submit', async (event) => {
+                event.preventDefault();
+                errorBox.hidden = true;
+                errorBox.textContent = '';
+                submitButton.disabled = true;
+
+                try {
+                    const response = await fetch(addForm.action, {
+                        method: 'POST',
+                        headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+                        body: new FormData(addForm),
+                    });
+                    if (!response.headers.get('content-type')?.includes('application/json')) {
+                        throw new Error('Le serveur n’a pas pu traiter la demande. Veuillez réessayer.');
+                    }
+                    const result = await response.json();
+
+                    if (!response.ok) {
+                        const messages = result.errors ? Object.values(result.errors).flat() : [result.message || 'L’ajout du produit a échoué.'];
+                        throw new Error(messages.join(' '));
+                    }
+
+                    const template = document.createElement('template');
+                    template.innerHTML = result.html.trim();
+                    const newRow = template.content.firstElementChild;
+                    if (!newRow) throw new Error('La réponse du serveur ne contient pas le produit ajouté.');
+
+                    document.getElementById('empty-products-message')?.remove();
+                    productList.append(newRow);
+                    count.textContent = `${result.count} produit${result.count > 1 ? 's' : ''}`;
+                    saveButton.disabled = false;
+                    feedback.innerHTML = '<div class="flash" role="status"></div>';
+                    feedback.firstElementChild.textContent = result.message;
+                    addForm.reset();
+                    modal.close();
+                } catch (error) {
+                    console.error('Échec de l’ajout du produit.', error);
+                    errorBox.textContent = error.message || 'Impossible d’ajouter le produit. Veuillez réessayer.';
+                    errorBox.hidden = false;
+                } finally {
+                    submitButton.disabled = false;
+                }
+            });
+        })();
+    </script>
 @endsection

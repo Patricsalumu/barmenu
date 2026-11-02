@@ -6,8 +6,10 @@ use App\Http\Middleware\ResolveCompany;
 use App\Models\Category;
 use App\Models\Company;
 use App\Models\Product;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -155,11 +157,21 @@ class OwnerController extends Controller
         return back()->with('success', 'La catégorie et ses produits ont été supprimés.');
     }
 
-    public function storeProduct(Request $request): RedirectResponse
+    public function storeProduct(Request $request): RedirectResponse|JsonResponse
     {
         $company = $this->currentCompany($request);
         $data = $this->validatedProduct($request, $company);
-        $company->products()->create($data);
+        $product = $company->products()->create($data);
+
+        if ($request->expectsJson()) {
+            $categories = $company->categories()->with('parent')->get();
+
+            return response()->json([
+                'message' => 'Le produit a été ajouté.',
+                'html' => view('owner.partials.product-row', compact('product', 'categories'))->render(),
+                'count' => $company->products()->count(),
+            ], 201);
+        }
 
         return back()->with('success', 'Le produit a été ajouté.');
     }
@@ -172,6 +184,30 @@ class OwnerController extends Controller
         $product->update($data);
 
         return back()->with('success', 'Le produit a été modifié.');
+    }
+
+    public function updateProducts(Request $request): RedirectResponse
+    {
+        $company = $this->currentCompany($request);
+        $data = $request->validate([
+            'products' => ['required', 'array', 'min:1'],
+            'products.*.category_id' => [
+                'required',
+                Rule::exists('categories', 'id')->where(fn ($query) => $query->where('company_id', $company->id)),
+            ],
+            'products.*.name' => ['required', 'string', 'max:120'],
+            'products.*.description' => ['nullable', 'string', 'max:1000'],
+            'products.*.price' => ['required', 'numeric', 'min:0', 'max:9999999999'],
+            'products.*.is_available' => ['required', 'boolean'],
+        ]);
+
+        DB::transaction(function () use ($company, $data): void {
+            foreach ($data['products'] as $productId => $productData) {
+                $company->products()->findOrFail($productId)->update($productData);
+            }
+        });
+
+        return back()->with('success', 'Les modifications des produits ont été enregistrées.');
     }
 
     public function deleteProduct(Request $request, Product $product): RedirectResponse

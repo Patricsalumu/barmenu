@@ -110,6 +110,61 @@ class MenuTest extends TestCase
         $this->get('/')->assertOk()->assertSee('Nos catégories');
     }
 
+    public function test_owner_can_save_all_product_changes_together(): void
+    {
+        $company = Company::findOrFail(1);
+        $product = $company->products()->where('name', 'Bière blonde')->firstOrFail();
+        $secondProduct = $company->products()->where('name', 'Bière artisanale')->firstOrFail();
+        $category = $company->categories()->where('name', 'Soft')->firstOrFail();
+
+        $this->withSession(['owner_authenticated' => true, 'owner_company_id' => $company->id]);
+        $dashboard = $this->get('/proprietaire')
+            ->assertOk()
+            ->assertSee('name="products['.$product->id.'][description]"', false)
+            ->assertSee('name="products['.$secondProduct->id.'][description]"', false)
+            ->assertSee('form="update-products-form"', false)
+            ->assertSee('Enregistrer les modifications');
+
+        $this->assertSame(1, substr_count($dashboard->getContent(), 'Enregistrer les modifications'));
+
+        $this->put('/proprietaire/produits', [
+            'products' => [
+                $product->id => [
+                    'name' => 'Bière sans alcool',
+                    'category_id' => $category->id,
+                    'description' => 'Une bière légère et sans alcool.',
+                    'price' => 2800,
+                    'is_available' => 0,
+                ],
+                $secondProduct->id => [
+                    'name' => 'Bière artisanale premium',
+                    'category_id' => $category->id,
+                    'description' => 'Brassée localement, recette améliorée.',
+                    'price' => 3900,
+                    'is_available' => 1,
+                ],
+            ],
+        ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('products', [
+            'id' => $product->id,
+            'name' => 'Bière sans alcool',
+            'category_id' => $category->id,
+            'description' => 'Une bière légère et sans alcool.',
+            'price' => 2800,
+            'is_available' => false,
+        ]);
+        $this->assertDatabaseHas('products', [
+            'id' => $secondProduct->id,
+            'name' => 'Bière artisanale premium',
+            'description' => 'Brassée localement, recette améliorée.',
+            'price' => 3900,
+            'is_available' => true,
+        ]);
+    }
+
     public function test_category_grid_shows_whatsapp_call_to_action_only_when_number_is_configured(): void
     {
         $company = Company::findOrFail(1);
@@ -218,6 +273,32 @@ class MenuTest extends TestCase
         $response->assertSessionHasNoErrors()->assertRedirect();
         $this->assertDatabaseHas('products', ['name' => 'Citronnade']);
         $this->get('/')->assertSee('Citronnade')->assertSee('2 000 F');
+    }
+
+    public function test_owner_can_add_a_product_with_json_for_the_modal_without_redirecting(): void
+    {
+        $category = Category::where('name', 'Soft')->firstOrFail();
+        $this->withSession(['owner_authenticated' => true, 'owner_company_id' => 1]);
+        $this->get('/proprietaire')
+            ->assertOk()
+            ->assertSee('<dialog class="product-modal"', false)
+            ->assertSee('id="open-product-modal"', false);
+
+        $response = $this
+            ->post('/proprietaire/produits', [
+                'category_id' => $category->id,
+                'name' => 'Citronnade fraîche',
+                'description' => 'Citron pressé.',
+                'price' => 2200,
+            ], ['Accept' => 'application/json']);
+
+        $response->assertCreated()
+            ->assertJsonPath('message', 'Le produit a été ajouté.')
+            ->assertJsonPath('count', 13);
+
+        $product = \App\Models\Product::where('name', 'Citronnade fraîche')->firstOrFail();
+        $this->assertStringContainsString('products['.$product->id.'][name]', $response->json('html'));
+        $this->assertDatabaseHas('products', ['id' => $product->id, 'description' => 'Citron pressé.']);
     }
 
     public function test_owner_can_customize_the_activity_type_shown_on_the_public_menu(): void

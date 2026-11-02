@@ -32,6 +32,7 @@ Route::middleware('resolve.company')->group(function () {
         Route::put('/categories/{category}', [OwnerController::class, 'updateCategory'])->name('categories.update');
         Route::delete('/categories/{category}', [OwnerController::class, 'deleteCategory'])->name('categories.destroy');
         Route::post('/produits', [OwnerController::class, 'storeProduct'])->name('products.store');
+        Route::put('/produits', [OwnerController::class, 'updateProducts'])->name('products.update-all');
         Route::put('/produits/{product}', [OwnerController::class, 'updateProduct'])->name('products.update');
         Route::delete('/produits/{product}', [OwnerController::class, 'deleteProduct'])->name('products.destroy');
     });

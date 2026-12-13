@@ -29,6 +29,12 @@ class MenuController extends Controller
         if ($selectedCategory) {
             $filterCategory = $company->categories()->findOrFail($selectedCategory);
         }
+        $groupingCategory = $filterCategory && ! $filterCategory->parent_id
+            ? $filterCategory->load('children')
+            : null;
+        if ($groupingCategory?->children->isEmpty()) {
+            $groupingCategory = null;
+        }
         $expandedCategoryId = $filterCategory
             ? ($filterCategory->parent_id ?? $filterCategory->id)
             : null;
@@ -51,11 +57,11 @@ class MenuController extends Controller
             ->get();
 
         if ($request->ajax()) {
-            return response()->view('menu.results', compact('company', 'products'));
+            return response()->view('menu.results', compact('company', 'products', 'groupingCategory'));
         }
 
         $categories = $company->categories()->with('children')->get()->whereNull('parent_id')->values();
 
-        return view('menu.index', compact('company', 'categories', 'products', 'selectedCategory', 'expandedCategoryId', 'search'));
+        return view('menu.index', compact('company', 'categories', 'products', 'groupingCategory', 'selectedCategory', 'expandedCategoryId', 'search'));
     }
 }

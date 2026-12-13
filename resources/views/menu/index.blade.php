@@ -8,10 +8,6 @@
             @php
                 $selectedParentCategory = $categories->firstWhere('id', $expandedCategoryId);
                 $showGridHome = ! $selectedCategory && $search === '';
-                $showGridSubcategories = $selectedCategory
-                    && $selectedCategory === $expandedCategoryId
-                    && $selectedParentCategory?->children->isNotEmpty()
-                    && $search === '';
             @endphp
             <section class="grid-menu-intro" aria-label="Présentation de {{ $company->name }}">
                 @if($company->logo_path)
@@ -67,29 +63,6 @@
                         <div class="grid-menu-empty">Les catégories seront bientôt disponibles.</div>
                     @endif
                 </section>
-            @elseif($showGridSubcategories)
-                <section class="grid-menu-section" aria-labelledby="subcategory-heading">
-                    <a class="grid-back-link" href="{{ route('menu') }}">← Toutes les catégories</a>
-                    <div class="grid-subcategory-container">
-                        <div class="grid-menu-heading"><div><div class="eyebrow">Catégorie</div><h2 id="subcategory-heading">{{ $selectedParentCategory->name }}</h2></div></div>
-                        <div class="grid-category-grid">
-                            @foreach($selectedParentCategory->children as $child)
-                                <a class="grid-category-card" href="{{ route('menu', ['category' => $child->id]) }}">
-                                    <span class="grid-category-card-content">
-                                        <h3>{{ $child->name }}</h3>
-                                        <span class="grid-category-description">Voir les produits disponibles</span>
-                                        <span class="category-arrow">Découvrir →</span>
-                                    </span>
-                                    @if($child->image_path)
-                                        <img class="grid-category-image" src="{{ asset('storage/'.$child->image_path) }}" alt="" loading="lazy">
-                                    @else
-                                        <span class="grid-category-image grid-category-image-placeholder" aria-hidden="true">{{ mb_substr($child->name, 0, 1) }}</span>
-                                    @endif
-                                </a>
-                            @endforeach
-                        </div>
-                    </div>
-                </section>
             @else
                 @if($selectedCategory && $search === '')
                     <a class="grid-back-link" href="{{ route('menu', $selectedParentCategory?->id !== $selectedCategory ? ['category' => $expandedCategoryId] : []) }}">← {{ $selectedParentCategory?->id !== $selectedCategory ? $selectedParentCategory?->name : 'Toutes les catégories' }}</a>
@@ -99,7 +72,7 @@
                         <div><div class="eyebrow">À découvrir</div><h2 id="menu-heading">Notre carte</h2><p>{{ $products->count() }} produit{{ $products->count() > 1 ? 's' : '' }} disponible{{ $products->count() > 1 ? 's' : '' }}</p></div>
                     </div>
                     <div id="menu-results">
-                        @include('menu.results')
+                        @include('menu.results', ['groupingCategory' => $groupingCategory])
                     </div>
                 </section>
             @endif
@@ -125,13 +98,6 @@
                     <a class="chip {{ !$selectedCategory ? 'active' : '' }}" data-menu-filter data-category-id="" href="{{ route('menu', ['q' => $search ?: null]) }}">Tout</a>
                     @foreach($categories as $category)
                         <a class="chip {{ $selectedCategory === $category->id ? 'active' : '' }}" data-menu-filter data-category-id="{{ $category->id }}" href="{{ route('menu', ['category' => $category->id, 'q' => $search ?: null]) }}">{{ $category->name }}</a>
-                        @if($category->children->isNotEmpty())
-                            <div class="subcategory-filters" data-subcategory-group="{{ $category->id }}" aria-label="Sous-catégories de {{ $category->name }}" @if($expandedCategoryId !== $category->id) hidden @endif>
-                                @foreach($category->children as $child)
-                                    <a class="chip {{ $selectedCategory === $child->id ? 'active' : '' }}" data-menu-filter data-category-id="{{ $child->id }}" data-parent-category="{{ $category->id }}" href="{{ route('menu', ['category' => $child->id, 'q' => $search ?: null]) }}">↳ {{ $child->name }}</a>
-                                @endforeach
-                            </div>
-                        @endif
                     @endforeach
                 </nav>
                 <form class="search-form" id="menu-search" method="GET" action="{{ route('menu') }}" role="search">
@@ -139,7 +105,7 @@
                 </form>
 
                 <div id="menu-results">
-                    @include('menu.results')
+                    @include('menu.results', ['groupingCategory' => $groupingCategory])
                 </div>
             </section>
         @endif
@@ -164,14 +130,8 @@
             };
 
             const applyCategoryState = (selectedCategory) => {
-                const selectedLink = filters.querySelector(`[data-category-id="${selectedCategory || ''}"]`);
-                const expandedCategory = selectedLink?.dataset.parentCategory || selectedCategory;
-
                 filters.querySelectorAll('[data-menu-filter]').forEach((link) => {
                     link.classList.toggle('active', link.dataset.categoryId === (selectedCategory || ''));
-                });
-                filters.querySelectorAll('[data-subcategory-group]').forEach((group) => {
-                    group.hidden = group.dataset.subcategoryGroup !== expandedCategory;
                 });
             };
 

@@ -30,6 +30,7 @@ class MenuTest extends TestCase
             ->assertSee('Afficher en cartes')
             ->assertSee('product-grid is-list')
             ->assertSee('Bière blonde')
+            ->assertDontSee('<div class="category-label">', false)
             ->assertSee('Poulet braisé')
             ->assertDontSee('wa.me/');
     }
@@ -49,7 +50,7 @@ class MenuTest extends TestCase
             ->assertDontSee('Bière blonde');
     }
 
-    public function test_category_grid_menu_opens_main_and_subcategories_before_products(): void
+    public function test_category_grid_menu_groups_products_under_subcategory_headings(): void
     {
         $company = Company::findOrFail(1);
         $company->update(['menu_layout' => 'category_grid']);
@@ -68,10 +69,11 @@ class MenuTest extends TestCase
 
         $this->get('/?category='.$parent->id)
             ->assertOk()
-            ->assertSee('grid-subcategory-container')
-            ->assertSee('Entrées')
-            ->assertSee('Plats')
-            ->assertDontSee('Poulet braisé');
+            ->assertSee('product-category-heading">Entrées', false)
+            ->assertSee('product-category-heading">Plats', false)
+            ->assertSee('Accras de poisson')
+            ->assertSee('Poulet braisé')
+            ->assertDontSee('grid-subcategory-container');
 
         $this->get('/?category='.$child->id)
             ->assertOk()
@@ -88,6 +90,7 @@ class MenuTest extends TestCase
         $this->get('/?category='.$food->id.'&q=poulet')
             ->assertOk()
             ->assertSee('Poulet braisé')
+            ->assertSee('product-category-heading">Plats', false)
             ->assertDontSee('Accras de poisson')
             ->assertSee('name="category" value="'.$food->id.'"', false);
     }
@@ -179,7 +182,7 @@ class MenuTest extends TestCase
             ->assertSee('https://wa.me/2250701234567?text=');
     }
 
-    public function test_owner_can_upload_images_for_categories_and_subcategories_display_them_in_grid(): void
+    public function test_owner_can_upload_images_for_categories_and_subcategories(): void
     {
         Storage::fake('public');
         $parent = Category::where('name', 'Food')->firstOrFail();
@@ -207,25 +210,26 @@ class MenuTest extends TestCase
             ->assertSee('storage/'.$parent->image_path);
         $this->get('/?category='.$parent->id)
             ->assertOk()
-            ->assertSee('storage/'.$child->image_path);
+            ->assertSee('product-category-heading">Plats', false)
+            ->assertDontSee('storage/'.$child->image_path);
     }
 
-    public function test_subcategories_are_hidden_until_their_parent_is_selected(): void
+    public function test_subcategories_are_product_headings_not_filter_links(): void
     {
         $parent = Category::where('name', 'Food')->firstOrFail();
         $child = $parent->children()->where('name', 'Entrées')->firstOrFail();
-        $groupSelector = '<div class="subcategory-filters" data-subcategory-group="'.$parent->id.'" aria-label="Sous-catégories de Food"';
+        $this->get('/?category='.$parent->id)
+            ->assertOk()
+            ->assertSee('product-category-heading">Entrées', false)
+            ->assertSee('Accras de poisson')
+            ->assertDontSee('data-menu-filter data-category-id="'.$child->id.'"', false)
+            ->assertDontSee('data-category-id="'.$child->id.'" data-parent-category', false);
 
-        $defaultResponse = $this->get('/')->assertOk();
-        $this->assertMatchesRegularExpression('/'.preg_quote($groupSelector, '/').'\s+hidden/', $defaultResponse->getContent());
-
-        $parentResponse = $this->get('/?category='.$parent->id)->assertOk();
-        $this->assertMatchesRegularExpression('/'.preg_quote($groupSelector, '/').'\s*>/', $parentResponse->getContent());
-        $parentResponse->assertSee('Entrées');
-
-        $childResponse = $this->get('/?category='.$child->id)->assertOk();
-        $this->assertMatchesRegularExpression('/'.preg_quote($groupSelector, '/').'\s*>/', $childResponse->getContent());
-        $childResponse->assertSee('Accras de poisson')->assertDontSee('Poulet braisé');
+        $categoryWithoutChildren = Category::where('name', 'Soft')->firstOrFail();
+        $this->get('/?category='.$categoryWithoutChildren->id)
+            ->assertOk()
+            ->assertSee('Eau minérale')
+            ->assertDontSee('<h3 class="product-category-heading">', false);
     }
 
     public function test_ajax_menu_filter_returns_only_matching_results_without_search_buttons(): void
@@ -243,6 +247,12 @@ class MenuTest extends TestCase
             ->assertOk()
             ->assertSee('menu-results-content')
             ->assertSee('Mojito');
+
+        $parent = Category::where('name', 'Food')->firstOrFail();
+        $this->get('/?category='.$parent->id, ['X-Requested-With' => 'XMLHttpRequest'])
+            ->assertOk()
+            ->assertSee('product-category-heading">Entrées', false)
+            ->assertSee('Accras de poisson');
     }
 
     public function test_owner_dashboard_requires_the_access_code(): void

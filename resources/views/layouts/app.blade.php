@@ -22,6 +22,7 @@
         @media(max-width:800px){.product-grid:not(.is-list){grid-template-columns:repeat(2,minmax(0,1fr))}.admin-grid{grid-template-columns:1fr}.panel-wide{grid-column:auto}.hero{padding:48px 32px}.inline-product{grid-template-columns:1fr 1fr}.inline-product>*{min-width:0}.inline-product .field{width:100%}}@media(max-width:540px){.shell{width:min(100% - 28px,1160px)}.topbar{height:66px}.hero{margin:18px 0 28px;padding:39px 24px}.hero h1{font-size:43px}.product-grid:not(.is-list){grid-template-columns:1fr}.product-grid:not(.is-list) .product-card{min-height:130px}.product-grid.is-list .product-card{padding:13px 8px}.top-actions{gap:9px}.subtle-link{font-size:11px}.button{padding:10px 13px}.section-heading h2{font-size:24px}.admin-title{align-items:flex-start;flex-direction:column}.form-grid{grid-template-columns:1fr}.form-group.full{grid-column:auto}.list-row{grid-template-columns:1fr}.inline-edit{width:100%}.footer{gap:12px;flex-direction:column}}
     </style>
     <style>
+        .product-category-heading{color:var(--accent)}
         .product-grid.is-list .product-card{padding-top:9px;padding-bottom:9px}
         .product-grid.is-list .product-card h3{font-size:17px;line-height:1.25}
         .product-grid.is-list .product-card p{margin-top:2px}

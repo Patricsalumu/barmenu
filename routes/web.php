@@ -17,6 +17,7 @@ Route::prefix('super-admin')->group(function () {
         Route::get('/', [\App\Http\Controllers\SuperAdminController::class, 'dashboard'])->name('super-admin.dashboard');
         Route::post('/deconnexion', [\App\Http\Controllers\SuperAdminController::class, 'logout'])->name('super-admin.logout');
         Route::post('/entreprises', [\App\Http\Controllers\SuperAdminController::class, 'storeCompany'])->name('super-admin.companies.store');
+        Route::post('/entreprises/{company}/dupliquer', [\App\Http\Controllers\SuperAdminController::class, 'duplicateCompany'])->name('super-admin.companies.duplicate');
     });
 });
 

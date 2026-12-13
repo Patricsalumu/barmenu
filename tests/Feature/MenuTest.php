@@ -379,6 +379,57 @@ class MenuTest extends TestCase
         $this->assertDatabaseHas('companies', ['name' => 'Casa Brisa', 'subdomain' => 'casabrisa']);
     }
 
+    public function test_super_admin_can_duplicate_a_company_menu_with_a_unique_copy_subdomain(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('logos/logo.png', 'logo');
+        Storage::disk('public')->put('categories/food.png', 'food');
+        Storage::disk('public')->put('categories/plates.png', 'plates');
+
+        $company = Company::findOrFail(1);
+        $parent = $company->categories()->where('name', 'Food')->firstOrFail();
+        $child = $parent->children()->where('name', 'Plats')->firstOrFail();
+        $parent->update(['image_path' => 'categories/food.png']);
+        $child->update(['image_path' => 'categories/plates.png']);
+        $company->update(['logo_path' => 'logos/logo.png']);
+
+        $this->withSession(['super_admin_authenticated' => true])
+            ->get('/super-admin')
+            ->assertOk()
+            ->assertSee('Dupliquer le menu');
+
+        $this->post(route('super-admin.companies.duplicate', $company))
+            ->assertRedirect(route('super-admin.dashboard'))
+            ->assertSessionHas('success');
+
+        $duplicate = Company::where('subdomain', 'lecomptoir-copie')->firstOrFail();
+        $duplicateParent = $duplicate->categories()->whereNull('parent_id')->where('name', 'Food')->firstOrFail();
+        $duplicateChild = $duplicateParent->children()->where('name', 'Plats')->firstOrFail();
+        $this->assertSame('Le Comptoir (copie)', $duplicate->name);
+        $this->assertSame($company->getRawOriginal('owner_code'), $duplicate->getRawOriginal('owner_code'));
+        $this->assertSame($company->categories()->count(), $duplicate->categories()->count());
+        $this->assertSame($company->products()->count(), $duplicate->products()->count());
+        $this->assertDatabaseHas('products', [
+            'company_id' => $duplicate->id,
+            'category_id' => $duplicateChild->id,
+            'name' => 'Poulet braisé',
+        ]);
+        Storage::disk('public')->assertExists($duplicate->logo_path);
+        Storage::disk('public')->assertExists($duplicateParent->image_path);
+        Storage::disk('public')->assertExists($duplicateChild->image_path);
+        $this->assertNotSame($company->logo_path, $duplicate->logo_path);
+        $this->assertNotSame($parent->image_path, $duplicateParent->image_path);
+
+        $this->get('http://lecomptoir-copie.localhost:8083/')
+            ->assertOk()
+            ->assertSee('Le Comptoir (copie)')
+            ->assertSee('Poulet braisé');
+
+        $this->post(route('super-admin.companies.duplicate', $company))
+            ->assertRedirect(route('super-admin.dashboard'));
+        $this->assertDatabaseHas('companies', ['subdomain' => 'lecomptoir-copie-2']);
+    }
+
     public function test_tenant_subdomain_resolves_the_correct_company(): void
     {
         $this->get('http://lecomptoir.barmenu.site/')

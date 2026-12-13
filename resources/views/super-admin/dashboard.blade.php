@@ -96,7 +96,13 @@
                                 <div class="row-title">{{ $company->name }}</div>
                                 <div class="row-meta">{{ $tenantUrl }} · code propriétaire : {{ $company->owner_code ? '********' : 'non défini' }}</div>
                             </div>
-                            <a class="button button-outline button-small" href="{{ $tenantUrl }}" target="_blank" rel="noopener noreferrer">Ouvrir</a>
+                            <div class="top-actions">
+                                <a class="button button-outline button-small" href="{{ $tenantUrl }}" target="_blank" rel="noopener noreferrer">Ouvrir</a>
+                                <form method="POST" action="{{ route('super-admin.companies.duplicate', $company) }}">
+                                    @csrf
+                                    <button class="button button-outline button-small" type="submit">Dupliquer le menu</button>
+                                </form>
+                            </div>
                         </div>
                     @empty
                         <div class="row-meta">Aucune entreprise créée pour le moment.</div>

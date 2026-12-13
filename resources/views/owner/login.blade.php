@@ -6,6 +6,9 @@
     <main class="login-card">
         <div class="eyebrow">Espace privé</div>
         <h1>Bonjour, {{ $company->name }}</h1>
+        @if(request()->boolean('subdomain_updated'))
+            <div class="flash">Le sous-domaine a été modifié. Connectez-vous à nouveau avec votre code propriétaire.</div>
+        @endif
         <p>Saisissez votre code propriétaire pour gérer votre carte et les informations de votre établissement.</p>
         <form method="POST" action="{{ route('owner.authenticate') }}">
             @csrf

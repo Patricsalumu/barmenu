@@ -65,8 +65,19 @@ class OwnerController extends Controller
     public function updateCompany(Request $request): RedirectResponse
     {
         $company = $this->currentCompany($request);
+        $request->merge([
+            'subdomain' => strtolower(trim((string) $request->input('subdomain'))),
+        ]);
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
+            'subdomain' => [
+                'required',
+                'string',
+                'max:63',
+                'regex:/^[a-z0-9-]+$/',
+                Rule::unique('companies', 'subdomain')->ignore($company->id),
+                'not_in:www',
+            ],
             'activity_type' => ['required', 'string', 'max:100'],
             'slogan' => ['nullable', 'string', 'max:180'],
             'menu_tagline' => ['nullable', 'string', 'max:180'],
@@ -95,7 +106,44 @@ class OwnerController extends Controller
 
         $company->update($data);
 
+        if ($company->wasChanged('subdomain')) {
+            $newLoginUrl = $this->ownerLoginUrl($request, $company);
+
+            return redirect()->to($newLoginUrl.'?subdomain_updated=1');
+        }
+
         return back()->with('success', 'Les informations de l’établissement ont été mises à jour.');
+    }
+
+    private function ownerLoginUrl(Request $request, Company $company): string
+    {
+        $host = strtolower($request->getHost());
+        $tenantHost = null;
+        $tenantDomains = array_filter(array_map(
+            'trim',
+            explode(',', (string) config('app.tenant_domains', 'barmenu.site,barmenu.test')),
+        ));
+
+        if (in_array($host, ['localhost', '127.0.0.1', '[::1]'], true) || str_ends_with($host, '.localhost')) {
+            $tenantHost = $company->subdomain.'.localhost';
+        } else {
+            foreach ($tenantDomains as $domain) {
+                if (str_ends_with($host, '.'.strtolower($domain))) {
+                    $tenantHost = $company->subdomain.'.'.strtolower($domain);
+                    break;
+                }
+            }
+        }
+
+        if (! $tenantHost) {
+            $tenantDomain = strtolower(reset($tenantDomains) ?: 'barmenu.site');
+            $tenantHost = $company->subdomain.'.'.$tenantDomain;
+        }
+
+        $port = $request->getPort();
+        $portSuffix = in_array($port, [80, 443], true) ? '' : ':'.$port;
+
+        return $request->getScheme().'://'.$tenantHost.$portSuffix.route('owner.login', [], false);
     }
 
     public function storeCategory(Request $request): RedirectResponse

@@ -17,6 +17,7 @@
                     @csrf @method('PUT')
                     <div class="form-grid">
                         <div class="form-group"><label for="company-name">Nom de l’établissement</label><input class="field" id="company-name" name="name" value="{{ old('name', $company->name) }}" required></div>
+                        <div class="form-group"><label for="company-subdomain">Sous-domaine du menu</label><input class="field" id="company-subdomain" name="subdomain" value="{{ old('subdomain', $company->subdomain) }}" maxlength="63" pattern="[a-z0-9-]+" autocomplete="off" required><small>Minuscules, chiffres et tirets uniquement. L’ancien lien ne fonctionnera plus après modification.</small></div>
                         <div class="form-group"><label for="activity-type">Type d’activité</label><input class="field" id="activity-type" name="activity_type" value="{{ old('activity_type', $company->activity_type) }}" placeholder="Ex. Bar · Restaurant" maxlength="100" required></div>
                         <div class="form-group"><label for="company-slogan">Slogan</label><input class="field" id="company-slogan" name="slogan" value="{{ old('slogan', $company->slogan) }}"></div>
                         <div class="form-group"><label for="menu-tagline">Texte d’accroche de la carte</label><input class="field" id="menu-tagline" name="menu_tagline" value="{{ old('menu_tagline', $company->menu_tagline) }}" maxlength="180"><small>Affiché sous l’adresse sur le menu public.</small></div>

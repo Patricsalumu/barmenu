@@ -100,6 +100,7 @@ class MenuTest extends TestCase
         $this->withSession(['owner_authenticated' => true, 'owner_company_id' => 1])
             ->put('/proprietaire/entreprise', [
                 'name' => 'Le Comptoir',
+                'subdomain' => 'lecomptoir',
                 'activity_type' => 'Bar · Restaurant',
                 'theme_color' => '#c83b32',
                 'menu_layout' => 'category_grid',
@@ -318,6 +319,7 @@ class MenuTest extends TestCase
         $this->withSession(['owner_authenticated' => true, 'owner_company_id' => 1])
             ->put('/proprietaire/entreprise', [
                 'name' => 'Le Comptoir',
+                'subdomain' => 'lecomptoir',
                 'activity_type' => 'Café culturel',
                 'slogan' => 'Le goût des bons moments',
                 'menu_tagline' => '✦ Des saveurs à partager',
@@ -351,6 +353,60 @@ class MenuTest extends TestCase
             'Salut%20Le%20Comptoir%2C%20je%20suis%20un%20client%20de%20votre%20espace%20et%20je%20vous%20%C3%A9cris%20concernant%20%3A',
             $response->getContent(),
         );
+    }
+
+    public function test_owner_can_change_the_company_subdomain_and_cannot_use_an_existing_one(): void
+    {
+        $company = Company::findOrFail(1);
+        $ownerSession = ['owner_authenticated' => true, 'owner_company_id' => $company->id];
+        $this->withSession($ownerSession);
+
+        $this->get('http://lecomptoir.localhost:8083/proprietaire')
+            ->assertOk()
+            ->assertSee('name="subdomain" value="lecomptoir"', false);
+
+        $this->put('http://lecomptoir.localhost:8083/proprietaire/entreprise', [
+            'name' => $company->name,
+            'subdomain' => 'nouveau-menu',
+            'activity_type' => $company->activity_type,
+            'theme_color' => $company->theme_color,
+            'menu_layout' => $company->menu_layout,
+            'currency' => $company->currency,
+            'exchange_rate' => $company->exchange_rate,
+        ])
+            ->assertRedirect('http://nouveau-menu.localhost:8083/proprietaire/connexion?subdomain_updated=1');
+
+        $this->assertDatabaseHas('companies', ['id' => $company->id, 'subdomain' => 'nouveau-menu']);
+        $this->get('http://nouveau-menu.localhost:8083/proprietaire/connexion?subdomain_updated=1')
+            ->assertOk()
+            ->assertSee('Le sous-domaine a été modifié')
+            ->assertSee('Bonjour, Le Comptoir');
+
+        $this->post('http://nouveau-menu.localhost:8083/proprietaire/connexion', ['code' => '1234'])
+            ->assertRedirect();
+
+        Company::create([
+            'name' => 'Habibi',
+            'subdomain' => 'deja-pris',
+            'activity_type' => 'Restaurant',
+            'theme_color' => '#123456',
+            'currency' => 'F',
+            'exchange_rate' => 600,
+            'owner_code' => '4321',
+        ]);
+
+        $this->put('http://nouveau-menu.localhost:8083/proprietaire/entreprise', [
+            'name' => $company->name,
+            'subdomain' => 'deja-pris',
+            'activity_type' => $company->activity_type,
+            'theme_color' => $company->theme_color,
+            'menu_layout' => $company->menu_layout,
+            'currency' => $company->currency,
+            'exchange_rate' => $company->exchange_rate,
+        ])
+            ->assertSessionHasErrors('subdomain');
+
+        $this->assertDatabaseHas('companies', ['id' => $company->id, 'subdomain' => 'nouveau-menu']);
     }
 
     public function test_super_admin_can_create_a_company(): void

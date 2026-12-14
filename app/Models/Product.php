@@ -13,7 +13,11 @@ class Product extends Model
 
     protected function casts(): array
     {
-        return ['price' => 'decimal:2', 'is_available' => 'boolean'];
+        return [
+            'category_id' => 'integer',
+            'price' => 'decimal:2',
+            'is_available' => 'boolean',
+        ];
     }
 
     public function company(): BelongsTo

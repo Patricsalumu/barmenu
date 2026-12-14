@@ -284,8 +284,8 @@ class MenuTest extends TestCase
             ]);
 
         $response->assertSessionHasNoErrors()->assertRedirect();
-        $this->assertDatabaseHas('products', ['name' => 'Citronnade']);
-        $this->get('/')->assertSee('Citronnade')->assertSee('2 000 F');
+        $this->assertDatabaseHas('products', ['name' => 'Citronnade', 'category_id' => $category->id]);
+        $this->get('/')->assertSee('Citronnade')->assertSee('2 000,00 F');
     }
 
     public function test_owner_can_add_a_product_with_json_for_the_modal_without_redirecting(): void
@@ -311,7 +311,15 @@ class MenuTest extends TestCase
 
         $product = \App\Models\Product::where('name', 'Citronnade fraîche')->firstOrFail();
         $this->assertStringContainsString('products['.$product->id.'][name]', $response->json('html'));
-        $this->assertDatabaseHas('products', ['id' => $product->id, 'description' => 'Citron pressé.']);
+        $this->assertStringContainsString(
+            '<option value="'.$category->id.'" selected>',
+            $response->json('html')
+        );
+        $this->assertDatabaseHas('products', [
+            'id' => $product->id,
+            'category_id' => $category->id,
+            'description' => 'Citron pressé.',
+        ]);
     }
 
     public function test_owner_can_customize_the_activity_type_shown_on_the_public_menu(): void

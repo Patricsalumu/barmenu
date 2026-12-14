@@ -27,7 +27,7 @@
                 <article class="product-card">
                     <div class="product-top">
                         <div><h3>{{ $product->name }}</h3></div>
-                        <span class="price">{{ number_format((float) $product->price, 0, ',', ' ') }} {{ $company->currency }}</span>
+                        <span class="price">{{ number_format((float) $product->price, 2, ',', ' ') }} {{ $company->currency }}</span>
                     </div>
                     @if($product->description)<p>{{ $product->description }}</p>@endif
                 </article>

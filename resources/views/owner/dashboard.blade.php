@@ -147,6 +147,26 @@
             productList.addEventListener('input', (event) => {
                 if (event.target.matches('[name$="[name]"], [name$="[description]"]')) filterProducts();
             });
+            productList.addEventListener('keydown', (event) => {
+                const input = event.target;
+                if (!input.matches('[name$="[name]"]') || !['Backspace', 'Delete'].includes(event.key)) return;
+
+                event.preventDefault();
+                const start = input.selectionStart;
+                const end = input.selectionEnd;
+                if (start === null || end === null) return;
+
+                if (start === end && event.key === 'Backspace' && start > 0) {
+                    input.setSelectionRange(start - 1, start);
+                } else if (start === end && event.key === 'Delete' && end < input.value.length) {
+                    input.setSelectionRange(end, end + 1);
+                }
+
+                if (input.selectionStart !== input.selectionEnd) {
+                    input.setRangeText('', input.selectionStart, input.selectionEnd, 'end');
+                    input.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+            });
             modal.addEventListener('click', (event) => {
                 if (event.target === modal) modal.close();
             });

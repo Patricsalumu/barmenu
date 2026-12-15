@@ -30,6 +30,7 @@ class MenuTest extends TestCase
             ->assertSee('Afficher en cartes')
             ->assertSee('product-grid is-list')
             ->assertSee('Bière blonde')
+            ->assertSee('style="text-transform: uppercase;"', false)
             ->assertDontSee('<div class="category-label">', false)
             ->assertSee('Poulet braisé')
             ->assertDontSee('wa.me/');

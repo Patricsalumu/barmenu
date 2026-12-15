@@ -26,7 +26,7 @@
             @foreach($group['products'] as $product)
                 <article class="product-card">
                     <div class="product-top">
-                        <div><h3>{{ $product->name }}</h3></div>
+                        <div><h3 style="text-transform: uppercase;">{{ $product->name }}</h3></div>
                         <span class="price">{{ number_format((float) $product->price, 2, ',', ' ') }} {{ $company->currency }}</span>
                     </div>
                     @if($product->description)<p>{{ $product->description }}</p>@endif

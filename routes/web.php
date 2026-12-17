@@ -18,6 +18,7 @@ Route::prefix('super-admin')->group(function () {
         Route::post('/deconnexion', [\App\Http\Controllers\SuperAdminController::class, 'logout'])->name('super-admin.logout');
         Route::post('/entreprises', [\App\Http\Controllers\SuperAdminController::class, 'storeCompany'])->name('super-admin.companies.store');
         Route::post('/entreprises/{company}/dupliquer', [\App\Http\Controllers\SuperAdminController::class, 'duplicateCompany'])->name('super-admin.companies.duplicate');
+        Route::delete('/entreprises/{company}', [\App\Http\Controllers\SuperAdminController::class, 'destroyCompany'])->name('super-admin.companies.destroy');
     });
 });
 

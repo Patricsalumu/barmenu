@@ -495,6 +495,74 @@ class MenuTest extends TestCase
         $this->assertDatabaseHas('companies', ['subdomain' => 'lecomptoir-copie-2']);
     }
 
+    public function test_super_admin_duplicates_the_selected_company(): void
+    {
+        $selected = Company::create([
+            'name' => 'Sélection',
+            'subdomain' => 'selection',
+            'activity_type' => 'Restaurant',
+            'theme_color' => '#123456',
+            'currency' => 'F',
+            'exchange_rate' => 600,
+            'owner_code' => '4321',
+        ]);
+        $category = $selected->categories()->create(['name' => 'Entrées']);
+        $selected->products()->create([
+            'category_id' => $category->id,
+            'name' => 'Produit sélectionné',
+            'price' => 1200,
+        ]);
+
+        $this->withSession(['super_admin_authenticated' => true])
+            ->post(route('super-admin.companies.duplicate', $selected))
+            ->assertRedirect(route('super-admin.dashboard'));
+
+        $duplicate = Company::where('subdomain', 'selection-copie')->firstOrFail();
+        $this->assertDatabaseHas('products', [
+            'company_id' => $duplicate->id,
+            'name' => 'Produit sélectionné',
+        ]);
+        $this->assertDatabaseMissing('companies', ['subdomain' => 'lecomptoir-copie']);
+    }
+
+    public function test_super_admin_can_delete_the_selected_company_and_its_assets(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('logos/selected.png', 'logo');
+        Storage::disk('public')->put('categories/selected.png', 'category');
+        Storage::disk('public')->put('products/selected.png', 'product');
+
+        $selected = Company::findOrFail(1);
+        $category = $selected->categories()->firstOrFail();
+        $product = $selected->products()->firstOrFail();
+        $selected->update(['logo_path' => 'logos/selected.png']);
+        $category->update(['image_path' => 'categories/selected.png']);
+        $product->update(['image_path' => 'products/selected.png']);
+
+        $other = Company::create([
+            'name' => 'Autre',
+            'subdomain' => 'autre',
+            'activity_type' => 'Restaurant',
+            'theme_color' => '#123456',
+            'currency' => 'F',
+            'exchange_rate' => 600,
+            'owner_code' => '9876',
+        ]);
+
+        $this->withSession(['super_admin_authenticated' => true])
+            ->delete(route('super-admin.companies.destroy', $selected))
+            ->assertRedirect(route('super-admin.dashboard'))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseMissing('companies', ['id' => $selected->id]);
+        $this->assertDatabaseMissing('categories', ['company_id' => $selected->id]);
+        $this->assertDatabaseMissing('products', ['company_id' => $selected->id]);
+        $this->assertDatabaseHas('companies', ['id' => $other->id]);
+        Storage::disk('public')->assertMissing('logos/selected.png');
+        Storage::disk('public')->assertMissing('categories/selected.png');
+        Storage::disk('public')->assertMissing('products/selected.png');
+    }
+
     public function test_tenant_subdomain_resolves_the_correct_company(): void
     {
         $this->get('http://lecomptoir.barmenu.site/')

@@ -163,6 +163,28 @@ class SuperAdminController extends Controller
         );
     }
 
+    public function destroyCompany(Company $company): RedirectResponse
+    {
+        $assetPaths = collect([$company->logo_path])
+            ->merge($company->categories()->pluck('image_path'))
+            ->merge($company->products()->pluck('image_path'))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        DB::transaction(fn () => $company->delete());
+
+        if ($assetPaths !== [] && ! Storage::disk('public')->delete($assetPaths)) {
+            throw new RuntimeException('Impossible de supprimer tous les fichiers associés à cette entreprise.');
+        }
+
+        return redirect()->route('super-admin.dashboard')->with(
+            'success',
+            'L’entreprise « '.$company->name.' » a été supprimée.',
+        );
+    }
+
     private function nextCopySubdomain(string $subdomain): string
     {
         $copyNumber = 1;

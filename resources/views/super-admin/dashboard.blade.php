@@ -102,6 +102,11 @@
                                     @csrf
                                     <button class="button button-outline button-small" type="submit">Dupliquer le menu</button>
                                 </form>
+                                <form method="POST" action="{{ route('super-admin.companies.destroy', $company) }}" onsubmit="return confirm('Supprimer définitivement cette entreprise et tout son menu ?')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button class="button button-outline button-small danger" type="submit">Supprimer</button>
+                                </form>
                             </div>
                         </div>
                     @empty

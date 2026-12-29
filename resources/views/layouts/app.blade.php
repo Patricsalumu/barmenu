@@ -107,7 +107,7 @@
         .menu-layout-modern .chip{border-radius:9px}
         .menu-layout-modern .product-card{border-radius:16px}
         .menu-layout-modern .product-grid.is-list .product-card{border-radius:0}
-        @media(max-width:540px){.product-category-banner{width:min(100%,190px);margin-top:14px;padding:14px}.product-category-heading{font-size:19px}.menu-layout-cards .product-grid:not(.is-list){grid-template-columns:1fr}}
+        @media(max-width:540px){.product-category-banner{width:100vw;max-width:none;margin:14px 0 14px calc((100% - 100vw)/2);padding:14px;border-radius:0}.product-category-heading{font-size:19px}.menu-layout-cards .product-grid:not(.is-list){grid-template-columns:1fr}}
     </style>
     <style>
         body.menu-theme-classic{--theme-page:#111;--theme-ink:#f8f5f0;--theme-muted:#a5a09c;--theme-line:rgba(255,255,255,.1);--theme-surface:#171615;--theme-hero:linear-gradient(120deg,#1c1a19,#151413)}
@@ -203,7 +203,7 @@
         @endif
         @yield('content')
         <footer class="footer">
-            <span>© {{ date('Y') }} {{ $companyName }} · Fait avec soin</span>
+            <span>© {{ date('Y') }} {{ $companyName }} · Fait avec soin par <a href="https://ayanna.top/" target="_blank" rel="noopener noreferrer">Ayanna Erp</a></span>
             @if(!request()->routeIs('owner.*') && $company?->whatsapp_number)
                 <a class="subtle-link" href="https://wa.me/{{ $company->whatsapp_number }}?text={{ rawurlencode('Salut '.$company->name.', je suis un client de votre espace et je vous écris concernant : ') }}" target="_blank" rel="noopener noreferrer">Une remarque, une réclamation ou une réservation ? Écrivez-nous sur WhatsApp ↗</a>
             @endif

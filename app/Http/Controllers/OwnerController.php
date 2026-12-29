@@ -84,7 +84,10 @@ class OwnerController extends Controller
             'address' => ['nullable', 'string', 'max:180'],
             'whatsapp_number' => ['nullable', 'string', 'max:16', 'regex:/^\+?[1-9][0-9]{7,14}$/'],
             'theme_color' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/'],
-            'menu_layout' => ['required', Rule::in(['classic', 'category_grid'])],
+            'menu_layout' => ['required', Rule::in([
+                'classic', 'category_grid', 'editorial', 'bistro', 'minimal',
+                'market', 'cards', 'elegant', 'compact', 'modern',
+            ])],
             'currency' => ['required', Rule::in(['$', 'F'])],
             'exchange_rate' => ['required', 'numeric', 'gt:0', 'max:9999999999'],
             'owner_code' => ['nullable', 'string', 'min:4', 'max:30'],

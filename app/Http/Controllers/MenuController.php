@@ -35,6 +35,7 @@ class MenuController extends Controller
         if ($groupingCategory?->children->isEmpty()) {
             $groupingCategory = null;
         }
+        $selectedMenuCategory = $filterCategory?->parent_id ? $filterCategory : null;
         $expandedCategoryId = $filterCategory
             ? ($filterCategory->parent_id ?? $filterCategory->id)
             : null;
@@ -57,11 +58,11 @@ class MenuController extends Controller
             ->get();
 
         if ($request->ajax()) {
-            return response()->view('menu.results', compact('company', 'products', 'groupingCategory'));
+            return response()->view('menu.results', compact('company', 'products', 'groupingCategory', 'selectedMenuCategory'));
         }
 
         $categories = $company->categories()->with('children')->get()->whereNull('parent_id')->values();
 
-        return view('menu.index', compact('company', 'categories', 'products', 'groupingCategory', 'selectedCategory', 'expandedCategoryId', 'search'));
+        return view('menu.index', compact('company', 'categories', 'products', 'groupingCategory', 'selectedMenuCategory', 'selectedCategory', 'expandedCategoryId', 'search'));
     }
 }

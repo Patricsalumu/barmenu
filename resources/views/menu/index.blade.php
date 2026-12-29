@@ -3,7 +3,7 @@
 @section('title', $company->name)
 
 @section('content')
-    <main>
+    <main class="menu-layout menu-layout-{{ $company->menu_layout }}">
         @if($company->menu_layout === 'category_grid')
             @php
                 $selectedParentCategory = $categories->firstWhere('id', $expandedCategoryId);
@@ -37,6 +37,7 @@
             <form class="search-form grid-search" method="GET" action="{{ route('menu') }}" role="search">
                 @if($selectedCategory)<input type="hidden" name="category" value="{{ $selectedCategory }}">@endif
                 <input class="field" type="search" name="q" value="{{ $search }}" placeholder="Rechercher un produit…" aria-label="Rechercher un produit">
+                <button class="button button-small" type="submit">Rechercher</button>
             </form>
 
             @if($showGridHome)
@@ -102,6 +103,7 @@
                 </nav>
                 <form class="search-form" id="menu-search" method="GET" action="{{ route('menu') }}" role="search">
                     <input class="field" id="menu-search-input" type="search" name="q" value="{{ $search }}" placeholder="Rechercher un produit…" aria-label="Rechercher un produit">
+                    <button class="button button-small" type="submit">Rechercher</button>
                 </form>
 
                 <div id="menu-results">
@@ -119,15 +121,18 @@
             const count = document.getElementById('result-count');
             const filters = document.querySelector('.filters');
             const toggleView = document.getElementById('toggle-product-view');
-            let cardView = false;
+            let cardView = document.querySelector('.menu-layout-cards') !== null;
             let timer;
             let activeRequest = null;
 
             const applyProductView = () => {
-                const productGrid = results.querySelector('.product-grid');
-                if (productGrid) productGrid.classList.toggle('is-list', !cardView);
+                results.querySelectorAll('.product-grid').forEach((productGrid) => {
+                    productGrid.classList.toggle('is-list', !cardView);
+                });
                 toggleView.textContent = cardView ? 'Afficher en liste' : 'Afficher en cartes';
             };
+
+            applyProductView();
 
             const applyCategoryState = (selectedCategory) => {
                 filters.querySelectorAll('[data-menu-filter]').forEach((link) => {

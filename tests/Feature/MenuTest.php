@@ -96,6 +96,20 @@ class MenuTest extends TestCase
             ->assertSee('name="category" value="'.$food->id.'"', false);
     }
 
+    public function test_category_grid_search_finds_products_globally_without_a_selected_category(): void
+    {
+        Company::findOrFail(1)->update(['menu_layout' => 'category_grid']);
+
+        $this->get('/?q=mojito')
+            ->assertOk()
+            ->assertSee('name="q" value="mojito"', false)
+            ->assertDontSee('name="category"', false)
+            ->assertSee('Mojito')
+            ->assertSee('5 000,00 F')
+            ->assertDontSee('Bière blonde')
+            ->assertSee('Rechercher</button>', false);
+    }
+
     public function test_owner_can_choose_the_category_grid_menu_layout(): void
     {
         $this->withSession(['owner_authenticated' => true, 'owner_company_id' => 1])
@@ -113,6 +127,39 @@ class MenuTest extends TestCase
 
         $this->assertDatabaseHas('companies', ['id' => 1, 'menu_layout' => 'category_grid']);
         $this->get('/')->assertOk()->assertSee('Nos catégories');
+    }
+
+    public function test_owner_can_choose_and_preview_all_ten_menu_layouts(): void
+    {
+        $layouts = [
+            'classic', 'category_grid', 'editorial', 'bistro', 'minimal',
+            'market', 'cards', 'elegant', 'compact', 'modern',
+        ];
+        $ownerSession = ['owner_authenticated' => true, 'owner_company_id' => 1];
+
+        $dashboard = $this->withSession($ownerSession)->get('/proprietaire')->assertOk();
+        foreach ($layouts as $layout) {
+            $dashboard->assertSee('value="'.$layout.'"', false);
+        }
+
+        foreach ($layouts as $layout) {
+            $this->withSession($ownerSession)->put('/proprietaire/entreprise', [
+                'name' => 'Le Comptoir',
+                'subdomain' => 'lecomptoir',
+                'activity_type' => 'Bar · Restaurant',
+                'theme_color' => '#c83b32',
+                'menu_layout' => $layout,
+                'currency' => 'F',
+                'exchange_rate' => 600,
+            ])
+                ->assertSessionHasNoErrors()
+                ->assertRedirect();
+
+            $this->get('/')
+                ->assertOk()
+                ->assertSee('class="menu-theme-'.$layout.'"', false)
+                ->assertSee('class="menu-layout menu-layout-'.$layout.'"', false);
+        }
     }
 
     public function test_owner_can_save_all_product_changes_together(): void
@@ -210,10 +257,23 @@ class MenuTest extends TestCase
         $this->get('/')
             ->assertOk()
             ->assertSee('storage/'.$parent->image_path);
-        $this->get('/?category='.$parent->id)
+        $parentMenu = $this->get('/?category='.$parent->id)
             ->assertOk()
             ->assertSee('product-category-heading">Plats', false)
-            ->assertDontSee('storage/'.$child->image_path);
+            ->assertSee('storage/'.$child->image_path);
+        $parentMenuHtml = $parentMenu->getContent();
+        $this->assertStringContainsString('style="--category-image: url(', $parentMenuHtml);
+        $bannerPosition = strpos($parentMenuHtml, '<div class="product-category-banner"');
+        $productPosition = strpos($parentMenuHtml, 'Poulet braisé');
+        $this->assertNotFalse($bannerPosition);
+        $this->assertNotFalse($productPosition);
+        $this->assertLessThan($productPosition, $bannerPosition);
+
+        $this->get('/?category='.$child->id)
+            ->assertOk()
+            ->assertSee('storage/'.$child->image_path)
+            ->assertSee('product-category-heading">Plats', false)
+            ->assertSee('Poulet braisé');
     }
 
     public function test_subcategories_are_product_headings_not_filter_links(): void
